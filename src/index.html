@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Vault Vernier · ERC-4626 rounding lab</title>
+<meta name="description" content="An offline ERC-4626 rounding calculator and vault QA lab. Compare exact integer asset and share conversions and save test fixtures.">
+<style>/*__CSS__*/</style>
+</head>
+<body>
+<a class="skip" href="#instrument">Skip to calculator</a>
+<header class="mast">
+  <div class="shell mast-in">
+    <a href="#" class="brand" aria-label="Vault Vernier home">
+      <svg aria-hidden="true" width="35" height="35" viewBox="0 0 40 40" fill="none"><rect x="0.6" y="0.6" width="38.8" height="38.8" rx="9" fill="#192a27"/><path d="M9 26h7v-7h7v-7h8M9 30l22-21" stroke="#cbfb80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 11v20h22" stroke="#fff" opacity=".7" stroke-width="1.2" stroke-linecap="round"/></svg>
+      <span>Vault <strong>Vernier</strong></span>
+    </a>
+    <span class="header-rule" aria-hidden="true"></span><span class="mast-sub">ERC-4626 LAB</span>
+    <span class="mast-mode"><span></span> Offline · no wallet</span>
+  </div>
+</header>
+<main class="shell" id="instrument">
+  <section class="intro" aria-labelledby="title">
+    <div><div class="eyebrow"><span class="catalog">01</span> TOKENIZED VAULT TOOLKIT</div>
+    <h1 id="title">One unit changes everything.</h1>
+    <p>Trace what a vault rounds away. Model a snapshot, compare all four directions, and download an exact test fixture.</p></div>
+    <div class="intro-mark" aria-hidden="true">
+      <svg width="149" height="60" viewBox="0 0 149 60" fill="none"><path d="M3 55h23V44h25V33h25V22h25V11h25V3h20" stroke="#225547" stroke-width="1.5"/><path d="M3 58 147 0" stroke="#225547" stroke-opacity=".4" stroke-dasharray="3 4"/><circle cx="76" cy="33" r="3.5" fill="#80ad43"/><path d="M74 55h70" stroke="#9aa99a"/><path d="M91 55v-6m17 6v-6m17 6v-6m17 6v-6" stroke="#9aa99a"/></svg>
+      <span>RAW UNIT / 01</span>
+    </div>
+  </section>
+  <div class="workbench">
+    <section class="card controls" aria-labelledby="setup">
+      <div class="railhead"><h2 id="setup"><span>01</span> Snapshot</h2><button type="button" class="text-button" id="reset">Reset example</button></div>
+      <fieldset class="plain"><legend>Load an example</legend>
+        <div class="presets" id="presets">
+          <button type="button" data-preset="steps">Rounding steps</button>
+          <button type="button" data-preset="decimals">6 ↔ 18 decimals</button>
+          <button type="button" data-preset="empty">Empty OZ vault</button>
+        </div>
+      </fieldset>
+      <label for="model">Conversion model</label>
+      <select id="model"><option value="ratio">Plain reserve ratio</option><option value="oz">OpenZeppelin v5 baseline</option></select>
+      <p class="hint" id="model-hint"></p>
+      <div class="duo">
+        <div><label for="asset-digits">Asset decimals</label><input id="asset-digits" inputmode="numeric" maxlength="2" autocomplete="off" value="0"></div>
+        <div><label for="share-digits">Share decimals</label><input id="share-digits" inputmode="numeric" maxlength="2" autocomplete="off" value="0"></div>
+      </div>
+      <div id="offset-box" hidden><label for="offset">OZ decimal offset</label><input id="offset" inputmode="numeric" maxlength="2" autocomplete="off" value="0"></div>
+      <fieldset class="plain switch"><legend>Input units</legend>
+        <label><input type="radio" name="units" id="tokens" value="tokens" checked><span>Tokens</span></label>
+        <label><input type="radio" name="units" id="raw" value="raw"><span>Raw units</span></label>
+      </fieldset>
+      <div class="duo form-reserves">
+        <div><label for="assets">Total assets</label><input id="assets" inputmode="decimal" maxlength="120" autocomplete="off" spellcheck="false"></div>
+        <div><label for="shares">Total shares</label><input id="shares" inputmode="decimal" maxlength="120" autocomplete="off" spellcheck="false"></div>
+      </div>
+      <div class="fixture-actions">
+        <button type="button" id="download">Save fixture <svg aria-hidden="true" width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M8 2v9m-3-3 3 3 3-3M3 12v2h10v-2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button type="button" id="import">Load fixture <svg aria-hidden="true" width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M8 11V2M5 5l3-3 3 3M3 12v2h10v-2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <input id="open-file" type="file" accept=".json,application/json" hidden>
+      </div>
+      <p id="file-status" class="hint" role="status"></p>
+    </section>
+    <section class="card station" aria-labelledby="experiment">
+      <div class="railhead"><h2 id="experiment"><span>02</span> Rounding microscope</h2><span class="labtag">FEE-FREE MODEL</span></div>
+      <fieldset class="plain switch operations" id="operations"><legend class="sr-only">Operation</legend>
+        <label><input type="radio" name="operation" value="deposit" checked><span>Deposit</span></label>
+        <label><input type="radio" name="operation" value="mint"><span>Mint</span></label>
+        <label><input type="radio" name="operation" value="withdraw"><span>Withdraw</span></label>
+        <label><input type="radio" name="operation" value="redeem"><span>Redeem</span></label>
+      </fieldset>
+      <div class="solve">
+        <div class="amount-field"><label for="amount" id="amount-label">Assets in</label>
+          <div class="stepper"><button type="button" id="minus" aria-label="Subtract one raw unit">−</button><input id="amount" inputmode="decimal" maxlength="120" autocomplete="off" spellcheck="false"><button type="button" id="plus" aria-label="Add one raw unit">+</button></div>
+        </div>
+        <div class="result-box" role="status"><span id="result-label">Modeled shares received</span><strong id="result">—</strong><span id="result-raw" class="muted"></span></div>
+        <div class="direction" id="direction"></div>
+      </div>
+      <p id="problem" class="problem" role="status" hidden></p>
+      <div class="scope" id="scope">
+        <div class="scope-head"><span>LOCAL CONVERSION CURVE</span><div class="scope-key"><span><i></i> Integer result</span><span><i></i> Exact ratio</span></div></div>
+        <svg id="plot" viewBox="0 0 720 145" preserveAspectRatio="none" aria-hidden="true" focusable="false"></svg>
+        <div id="ticks" class="ticks" aria-label="Select a nearby raw input"></div>
+        <div class="scope-footer"><span id="x-axis">INPUT · RAW ASSET UNITS</span><span id="spread"></span></div>
+      </div>
+      <div class="magnifier" id="sliver">
+        <div class="fragment"><span>ROUNDING DETAIL</span><strong id="slice-text"></strong><small id="fraction"></small></div>
+        <div class="interval"><div class="interval-rule"><span id="pin"></span></div><div class="interval-ends"><span id="lo"></span><span id="hi"></span></div></div>
+      </div>
+    </section>
+  </div>
+  <section class="card guide" aria-labelledby="guide-title">
+    <div class="railhead"><h2 id="guide-title"><span>03</span> Cross-check the direction</h2><span class="guide-heading-note">Change the operation above</span></div>
+    <div class="method-grid" id="method-grid"></div>
+    <details><summary>What this model leaves out</summary><p>These are fee-free calculations on a fixed snapshot, not actual vault responses. Under ERC-4626, <code>convertToAssets</code> and <code>convertToShares</code> round down and exclude fees. Actual <code>preview*</code> methods account for applicable fees, but not user or vault limits. Check a deployed vault’s contract behavior, fees, liquidity, balances, and limits separately. This tool never reaches a network, prepares a transaction, or connects to a wallet.</p>
+    <p>Sources: <a href="https://eips.ethereum.org/EIPS/eip-4626" target="_blank" rel="noopener noreferrer">ERC-4626 standard</a> · <a href="https://github.com/OpenZeppelin/openzeppelin-contracts/blob/v5.4.0/contracts/token/ERC20/extensions/ERC4626.sol" target="_blank" rel="noopener noreferrer">OpenZeppelin Contracts v5.4.0</a>.</p></details>
+  </section>
+</main>
+<footer class="shell foot"><span>VAULT VERNIER / 1.0.0</span><span>Exact arithmetic. No network.</span></footer>
+<script>/*__MATH__*/
+/*__APP__*/</script>
+</body></html>
