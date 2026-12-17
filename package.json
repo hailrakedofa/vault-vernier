@@ -1,0 +1,10 @@
+{
+  "name": "vault-vernier",
+  "version": "1.0.0",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "build": "node build.cjs",
+    "test": "node --test test/math.test.cjs && node build.cjs --check"
+  }
+}

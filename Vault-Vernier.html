@@ -1,0 +1,589 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Vault Vernier · ERC-4626 rounding lab</title>
+<meta name="description" content="An offline ERC-4626 rounding calculator and vault QA lab. Compare exact integer asset and share conversions and save test fixtures.">
+<style>:root{color-scheme:light;--paper:#e9eee5;--card:#f9faf5;--ink:#182720;--muted:#4f6457;--line:#c7d1c3;--pine:#265345;--night:#14251f;--acid:#cef889;--mono:ui-monospace,SFMono-Regular,Consolas,'Liberation Mono',monospace;--sans:system-ui,-apple-system,'Segoe UI',sans-serif}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:radial-gradient(ellipse at 100% -20%,#cee4c8,transparent 52%),var(--paper);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.48}
+button,input,select{font:inherit;color:inherit}
+button,select,summary,label:has([type=radio]){cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:.55}
+:focus-visible{outline:2px solid #176449;outline-offset:3px}
+a{color:#1c654c;text-underline-offset:3px}
+.shell{max-width:1250px;margin:0 auto;padding-inline:37px}
+.skip,.sr-only{position:absolute;height:1px;width:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.skip:focus{top:8px;left:8px;z-index:3;clip-path:none;width:auto;height:auto;background:#fff;padding:8px}
+.mast{background:#f2f6ec;border-bottom:1px solid var(--line)}
+.mast-in{display:flex;align-items:center;gap:17px;height:66px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-size:19px;letter-spacing:-.65px;white-space:nowrap}
+.brand strong{font-weight:750}
+.header-rule{height:19px;width:1px;background:var(--line);margin-inline:2px}
+.mast-mode,.mast-sub,.eyebrow,.labtag,.scope-head,.scope-footer,.fragment>span,.foot{font:650 10px var(--mono);letter-spacing:.075em}
+.mast-sub,.mast-mode{color:#3b594b}
+.mast-mode{margin-left:auto;white-space:nowrap;display:flex;align-items:center;gap:7px}
+.mast-mode>span{width:7px;height:7px;border:1px solid #31562e;border-radius:50%;background:#96c76a}
+.intro{display:flex;justify-content:space-between;gap:25px;align-items:end;padding:34px 0 27px}
+.eyebrow{display:flex;align-items:center;gap:8px;color:#325548}
+.catalog{border:1px solid #aebeb0;border-radius:4px;padding:3px 5px;font-size:9px}
+h1{font-weight:680;font-size:clamp(2.15rem,5.15vw,4.3rem);line-height:1;letter-spacing:-.075em;margin:10px 0 12px}
+.intro p{color:#425b4e;font-size:15px;margin:0;max-width:58ch;text-wrap:pretty}
+.intro-mark{display:grid;text-align:right;gap:3px;color:#50695b;font:700 9px var(--mono);letter-spacing:.1em;flex:none;align-self:center;margin-right:8px}
+.workbench{display:grid;grid-template-columns:minmax(260px,.32fr) minmax(0,.68fr);gap:14px;align-items:start}
+.card{padding:19px 21px;background:var(--card);border:1px solid var(--line);border-radius:15px;box-shadow:0 4px 16px #24372c0a;min-width:0}
+.railhead{display:flex;align-items:center;justify-content:space-between;gap:13px;padding-bottom:13px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.railhead h2{display:flex;align-items:center;gap:9px;font-size:18px;letter-spacing:-.045em;line-height:1.2;margin:0;font-weight:680}
+.railhead h2 span{color:#507363;font:650 10px var(--mono)}
+.text-button{background:none;border:0;color:#245f49;text-decoration:underline;text-underline-offset:3px;font-size:11px;padding:5px 0;text-align:right}
+.plain{min-width:0;margin:0;padding:0;border:0}
+.plain legend,label:not(.switch label){display:block;color:#304b3d;font-size:12px;font-weight:650;margin-bottom:5px;padding:0}
+.controls>label,.controls>.duo,.controls>.switch,#offset-box{margin-top:12px}
+.presets{display:flex;gap:4px;flex-wrap:wrap}
+.presets button,.fixture-actions button{background:#f0f4eb;border:1px solid #c5d0c4;border-radius:7px;padding:5px 6px;font-size:11px;font-weight:600;white-space:nowrap}
+.presets button:hover,.fixture-actions button:hover,.stepper button:hover{background:#e1eddb}
+.presets button[aria-pressed=true]{background:#e0edda;border-color:#6f967e;color:#274739}
+select,input:not([type=radio]):not([type=file]){width:100%;border:1px solid #b9c8b9;background:#fff;border-radius:7px;padding:7px 8px;min-width:0;height:39px}
+select{font-size:12px}
+input:not([type=radio]):not([type=file]){font:500 13px var(--mono)}
+input[readonly]{background:#edf1ea!important;color:#426050}
+input[aria-invalid=true],select[aria-invalid=true]{border-color:#922d20!important}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.hint,.problem{font-size:11px;line-height:1.45;margin:5px 0 0;color:#4d6356}
+.hint:empty{display:none}
+.switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}
+.switch label{position:relative;display:grid;text-align:center;align-items:center;min-width:0}
+.switch input{position:absolute;margin:0;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+.switch span{display:block;border:1px solid #c4d0c3;background:#eff3eb;border-radius:7px;padding:7px 4px;font-size:12px;font-weight:650;color:#304e3f}
+.switch label:hover span{background:#e4eee1}
+.switch input:checked+span{border-color:#234c3d;background:#24483b;color:#fff}
+.switch input:focus-visible+span{outline:2px solid #176449;outline-offset:2px}
+.operations{grid-template-columns:repeat(4,minmax(0,1fr))}
+.fixture-actions{display:flex;gap:5px;margin-top:13px}
+.fixture-actions button{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:7px;flex:1}
+.fixture-actions button>span{color:#30705a}
+.labtag{font-size:9px;line-height:1.3;padding:4px 6px;border:1px solid #bbcfaf;border-radius:4px;background:#e9f1dd;color:#3c5733;text-align:center}
+.solve{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr) auto;align-items:center;gap:14px;margin:14px 0 13px;min-height:70px}
+.amount-field label{font-size:11px;margin-bottom:4px}
+.stepper{display:grid;grid-template-columns:32px minmax(0,1fr) 32px;align-items:center;border-radius:8px}
+.stepper button{display:grid;place-content:center;border:1px solid #b9c8b9;height:39px;border-radius:7px 0 0 7px;background:#eef2e9;font-size:17px}
+.stepper button:last-child{border-radius:0 7px 7px 0}
+.stepper input:not([type=radio]){text-align:center;border-radius:0;border-inline:0}
+.result-box{min-width:0;padding-left:13px;border-left:1px solid var(--line);display:grid;align-content:center;min-height:66px}
+.result-box>span{color:#39564a;font-size:11px}
+.result-box strong{font:620 clamp(22px,3.45vw,42px)/1.12 var(--mono);letter-spacing:-.07em;overflow-wrap:anywhere;color:#154734}
+.result-box strong.long-value{font-size:clamp(15px,2.2vw,24px);letter-spacing:-.04em}
+.result-box .muted{font:500 10px var(--mono);overflow-wrap:anywhere}
+.direction{color:#345640;background:#e6efdb;padding:5px 7px;border-radius:5px;white-space:nowrap;font:650 10px var(--mono)}
+.problem{color:#762619;background:#fae8e0;border:1px solid #dfb5a6;border-radius:7px;padding:8px 10px;margin-bottom:11px}
+.scope{border-radius:10px;background:var(--night);padding:12px 11px 8px;color:#c1d5bf}
+.scope-head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-inline:4px;color:#dce8d7;font-size:10px}
+.scope-key{display:flex;gap:9px;font-size:9px;white-space:nowrap}
+.scope-key span{display:flex;align-items:center;gap:4px}
+.scope-key i{display:inline-block;width:8px;height:2px;background:var(--acid)}
+.scope-key span:nth-child(2) i{height:1px;background:#a4bfad}
+#plot{display:block;width:100%;height:142px;margin-top:5px;overflow:visible}
+.plot-grid{stroke:#92af98;stroke-opacity:.23;vector-effect:non-scaling-stroke;fill:none;shape-rendering:crispEdges}
+.plot-cursor{stroke:#bbdcb6;stroke-opacity:.72;stroke-dasharray:3 4;vector-effect:non-scaling-stroke}
+.plot-exact{stroke:#a7c1ae;stroke-dasharray:4 4;stroke-width:1.4;vector-effect:non-scaling-stroke;fill:none}
+.plot-step{stroke:var(--acid);stroke-width:2;vector-effect:non-scaling-stroke;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.plot-area{fill:#baf078;opacity:.11}
+.ticks{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));column-gap:1px;margin-top:-1px}
+.ticks button{color:#c7dbca;background:transparent;border:1px solid transparent;border-radius:4px;font:560 10px var(--mono);padding:0 1px;height:29px;overflow:hidden;text-overflow:ellipsis}
+.ticks button:hover{background:#30463c}
+.ticks button[aria-pressed=true]{border-color:#a9cf87;background:#d0f5a1;color:#15251e;font-weight:800}
+.scope :focus-visible{outline-color:#ecffd2}
+.scope-footer{display:flex;justify-content:space-between;gap:12px;font-size:8px;padding:6px 4px 1px;color:#c4d8c6;overflow-wrap:anywhere}
+.magnifier{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:12px;align-items:center;margin-top:8px;padding:9px 10px;background:#eef3e7;border:1px solid #d1ddca;border-radius:8px;min-height:63px}
+.fragment{display:grid;gap:2px;min-width:0}
+.fragment>span{color:#4b6e59;font-size:8px}
+.fragment strong{font-size:12px;line-height:1.15}
+.fragment small{font:500 9px var(--mono);color:#466452;overflow-wrap:anywhere}
+.interval{margin:0 4px;min-width:0}
+.interval-rule{height:3px;margin:6px 0;background:#a7bdaa;border-radius:9px;position:relative}
+.interval-rule:after,.interval-rule:before{content:'';position:absolute;top:-2px;height:7px;left:0;width:1px;background:#53725c}
+.interval-rule:after{left:auto;right:0}
+#pin{width:9px;height:9px;background:#30664d;border:1px solid #eef3e7;position:absolute;top:-3px;transform:translateX(-50%) rotate(45deg);z-index:1;transition:left 110ms ease-out}
+.interval-ends{display:grid;grid-template-columns:1fr 1fr;gap:5px;justify-content:space-between;font:500 9px var(--mono);color:#395747;overflow-wrap:anywhere}
+.interval-ends span:last-child{text-align:right}
+.guide{margin-top:14px}
+.guide-heading-note{color:#456558;font-size:11px}
+.method-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.method-card{display:grid;gap:4px;padding:8px 10px;border:1px solid #d1dcce;border-radius:7px;background:#f3f6ee;text-align:left}
+.method-card:hover{background:#e3eedf}
+.method-card[aria-pressed=true]{border-color:#6a9680;background:#e5f0de}
+.method-card strong{font-size:13px}
+.method-card span{color:#345649;font:570 10px var(--mono);overflow-wrap:anywhere}
+details{border-top:1px solid var(--line);margin-top:12px;padding-top:9px;color:#405c4d;font-size:12px}
+summary{font-weight:650}
+details p{max-width:83ch;margin:6px 0}
+.foot{display:flex;justify-content:space-between;gap:12px;padding-top:13px;padding-bottom:21px;color:#496052;font-size:9px}
+@media(max-width:850px){
+.shell{padding-inline:23px}
+.workbench{grid-template-columns:minmax(220px,1fr) minmax(0,1.9fr)}
+.card{padding:15px}
+.intro-mark{transform:scale(.84);transform-origin:right}
+.solve{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:8px}
+.direction{grid-column:2;justify-self:start}
+}
+@media(max-width:660px){
+.shell{padding-inline:13px}
+.mast-in{height:55px;gap:10px}
+.header-rule,.mast-sub,.intro-mark{display:none}
+.intro{padding:24px 0 19px}
+.intro p{font-size:13px}
+.workbench{grid-template-columns:minmax(0,1fr);gap:10px}
+.station{grid-row:1}
+.card{padding:12px;border-radius:11px}
+.railhead{padding-bottom:10px;margin-bottom:10px}
+.railhead h2{font-size:16px}
+.solve{margin:10px 0}
+.scope-head{font-size:8px;letter-spacing:.04em}
+.scope-key{font-size:8px;gap:5px;letter-spacing:0}
+.ticks button{font-size:9px}
+.guide{margin-top:10px}
+.method-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:370px){.mast-mode{font-size:8px}.scope{padding-inline:6px}.scope-head{gap:2px}.scope-key{gap:3px}.stepper{grid-template-columns:27px minmax(0,1fr) 27px}.scope-footer{font-size:7px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#instrument">Skip to calculator</a>
+<header class="mast">
+  <div class="shell mast-in">
+    <a href="#" class="brand" aria-label="Vault Vernier home">
+      <svg aria-hidden="true" width="35" height="35" viewBox="0 0 40 40" fill="none"><rect x="0.6" y="0.6" width="38.8" height="38.8" rx="9" fill="#192a27"/><path d="M9 26h7v-7h7v-7h8M9 30l22-21" stroke="#cbfb80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 11v20h22" stroke="#fff" opacity=".7" stroke-width="1.2" stroke-linecap="round"/></svg>
+      <span>Vault <strong>Vernier</strong></span>
+    </a>
+    <span class="header-rule" aria-hidden="true"></span><span class="mast-sub">ERC-4626 LAB</span>
+    <span class="mast-mode"><span></span> Offline · no wallet</span>
+  </div>
+</header>
+<main class="shell" id="instrument">
+  <section class="intro" aria-labelledby="title">
+    <div><div class="eyebrow"><span class="catalog">01</span> TOKENIZED VAULT TOOLKIT</div>
+    <h1 id="title">One unit changes everything.</h1>
+    <p>Trace what a vault rounds away. Model a snapshot, compare all four directions, and download an exact test fixture.</p></div>
+    <div class="intro-mark" aria-hidden="true">
+      <svg width="149" height="60" viewBox="0 0 149 60" fill="none"><path d="M3 55h23V44h25V33h25V22h25V11h25V3h20" stroke="#225547" stroke-width="1.5"/><path d="M3 58 147 0" stroke="#225547" stroke-opacity=".4" stroke-dasharray="3 4"/><circle cx="76" cy="33" r="3.5" fill="#80ad43"/><path d="M74 55h70" stroke="#9aa99a"/><path d="M91 55v-6m17 6v-6m17 6v-6m17 6v-6" stroke="#9aa99a"/></svg>
+      <span>RAW UNIT / 01</span>
+    </div>
+  </section>
+  <div class="workbench">
+    <section class="card controls" aria-labelledby="setup">
+      <div class="railhead"><h2 id="setup"><span>01</span> Snapshot</h2><button type="button" class="text-button" id="reset">Reset example</button></div>
+      <fieldset class="plain"><legend>Load an example</legend>
+        <div class="presets" id="presets">
+          <button type="button" data-preset="steps">Rounding steps</button>
+          <button type="button" data-preset="decimals">6 ↔ 18 decimals</button>
+          <button type="button" data-preset="empty">Empty OZ vault</button>
+        </div>
+      </fieldset>
+      <label for="model">Conversion model</label>
+      <select id="model"><option value="ratio">Plain reserve ratio</option><option value="oz">OpenZeppelin v5 baseline</option></select>
+      <p class="hint" id="model-hint"></p>
+      <div class="duo">
+        <div><label for="asset-digits">Asset decimals</label><input id="asset-digits" inputmode="numeric" maxlength="2" autocomplete="off" value="0"></div>
+        <div><label for="share-digits">Share decimals</label><input id="share-digits" inputmode="numeric" maxlength="2" autocomplete="off" value="0"></div>
+      </div>
+      <div id="offset-box" hidden><label for="offset">OZ decimal offset</label><input id="offset" inputmode="numeric" maxlength="2" autocomplete="off" value="0"></div>
+      <fieldset class="plain switch"><legend>Input units</legend>
+        <label><input type="radio" name="units" id="tokens" value="tokens" checked><span>Tokens</span></label>
+        <label><input type="radio" name="units" id="raw" value="raw"><span>Raw units</span></label>
+      </fieldset>
+      <div class="duo form-reserves">
+        <div><label for="assets">Total assets</label><input id="assets" inputmode="decimal" maxlength="120" autocomplete="off" spellcheck="false"></div>
+        <div><label for="shares">Total shares</label><input id="shares" inputmode="decimal" maxlength="120" autocomplete="off" spellcheck="false"></div>
+      </div>
+      <div class="fixture-actions">
+        <button type="button" id="download">Save fixture <svg aria-hidden="true" width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M8 2v9m-3-3 3 3 3-3M3 12v2h10v-2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button type="button" id="import">Load fixture <svg aria-hidden="true" width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M8 11V2M5 5l3-3 3 3M3 12v2h10v-2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <input id="open-file" type="file" accept=".json,application/json" hidden>
+      </div>
+      <p id="file-status" class="hint" role="status"></p>
+    </section>
+    <section class="card station" aria-labelledby="experiment">
+      <div class="railhead"><h2 id="experiment"><span>02</span> Rounding microscope</h2><span class="labtag">FEE-FREE MODEL</span></div>
+      <fieldset class="plain switch operations" id="operations"><legend class="sr-only">Operation</legend>
+        <label><input type="radio" name="operation" value="deposit" checked><span>Deposit</span></label>
+        <label><input type="radio" name="operation" value="mint"><span>Mint</span></label>
+        <label><input type="radio" name="operation" value="withdraw"><span>Withdraw</span></label>
+        <label><input type="radio" name="operation" value="redeem"><span>Redeem</span></label>
+      </fieldset>
+      <div class="solve">
+        <div class="amount-field"><label for="amount" id="amount-label">Assets in</label>
+          <div class="stepper"><button type="button" id="minus" aria-label="Subtract one raw unit">−</button><input id="amount" inputmode="decimal" maxlength="120" autocomplete="off" spellcheck="false"><button type="button" id="plus" aria-label="Add one raw unit">+</button></div>
+        </div>
+        <div class="result-box" role="status"><span id="result-label">Modeled shares received</span><strong id="result">—</strong><span id="result-raw" class="muted"></span></div>
+        <div class="direction" id="direction"></div>
+      </div>
+      <p id="problem" class="problem" role="status" hidden></p>
+      <div class="scope" id="scope">
+        <div class="scope-head"><span>LOCAL CONVERSION CURVE</span><div class="scope-key"><span><i></i> Integer result</span><span><i></i> Exact ratio</span></div></div>
+        <svg id="plot" viewBox="0 0 720 145" preserveAspectRatio="none" aria-hidden="true" focusable="false"></svg>
+        <div id="ticks" class="ticks" aria-label="Select a nearby raw input"></div>
+        <div class="scope-footer"><span id="x-axis">INPUT · RAW ASSET UNITS</span><span id="spread"></span></div>
+      </div>
+      <div class="magnifier" id="sliver">
+        <div class="fragment"><span>ROUNDING DETAIL</span><strong id="slice-text"></strong><small id="fraction"></small></div>
+        <div class="interval"><div class="interval-rule"><span id="pin"></span></div><div class="interval-ends"><span id="lo"></span><span id="hi"></span></div></div>
+      </div>
+    </section>
+  </div>
+  <section class="card guide" aria-labelledby="guide-title">
+    <div class="railhead"><h2 id="guide-title"><span>03</span> Cross-check the direction</h2><span class="guide-heading-note">Change the operation above</span></div>
+    <div class="method-grid" id="method-grid"></div>
+    <details><summary>What this model leaves out</summary><p>These are fee-free calculations on a fixed snapshot, not actual vault responses. Under ERC-4626, <code>convertToAssets</code> and <code>convertToShares</code> round down and exclude fees. Actual <code>preview*</code> methods account for applicable fees, but not user or vault limits. Check a deployed vault’s contract behavior, fees, liquidity, balances, and limits separately. This tool never reaches a network, prepares a transaction, or connects to a wallet.</p>
+    <p>Sources: <a href="https://eips.ethereum.org/EIPS/eip-4626" target="_blank" rel="noopener noreferrer">ERC-4626 standard</a> · <a href="https://github.com/OpenZeppelin/openzeppelin-contracts/blob/v5.4.0/contracts/token/ERC20/extensions/ERC4626.sol" target="_blank" rel="noopener noreferrer">OpenZeppelin Contracts v5.4.0</a>.</p></details>
+  </section>
+</main>
+<footer class="shell foot"><span>VAULT VERNIER / 1.0.0</span><span>Exact arithmetic. No network.</span></footer>
+<script>/* A model of fee-free ratios, not a source of live vault quotes. */
+const Vernier = (() => {
+  'use strict';
+  const MAX = (1n << 256n) - 1n;
+  const MAX_DECIMALS = 36;
+  const OPS = {
+    deposit:  { name: 'Deposit',  method: 'previewDeposit',  in: 'asset', out: 'share', up: false, intent: 'Shares received',      direction: 'assets → shares' },
+    mint:     { name: 'Mint',     method: 'previewMint',     in: 'share', out: 'asset', up: true,  intent: 'Assets required',      direction: 'shares → assets' },
+    withdraw: { name: 'Withdraw', method: 'previewWithdraw', in: 'asset', out: 'share', up: true,  intent: 'Shares required',      direction: 'assets → shares' },
+    redeem:   { name: 'Redeem',   method: 'previewRedeem',   in: 'share', out: 'asset', up: false, intent: 'Assets received',      direction: 'shares → assets' }
+  };
+  const PRESETS = {
+    steps: { model: 'ratio', asset: 0, share: 0, offset: 0, mode: 'tokens', assets: '160', shares: '100', inputs: { asset: '7', share: '7' }, operation: 'deposit' },
+    decimals: { model: 'ratio', asset: 6, share: 18, offset: 0, mode: 'tokens', assets: '17700000000', shares: '10000000000000000000000', inputs: { asset: '742310001', share: '419384181355932203389' }, operation: 'deposit' },
+    empty: { model: 'oz', asset: 6, share: 9, offset: 3, mode: 'tokens', assets: '0', shares: '0', inputs: { asset: '1750000', share: '1750000000' }, operation: 'deposit' }
+  };
+  const pow10 = d => 10n ** BigInt(d);
+  const uint = x => typeof x === 'bigint' && x >= 0n && x <= MAX;
+  function parse(raw, decimals = 0) {
+    if (!Number.isInteger(decimals) || decimals < 0 || decimals > MAX_DECIMALS) throw new Error('Decimals must be 0–36.');
+    if (typeof raw !== 'string' || raw.length > 120) throw new Error('Enter a shorter number.');
+    const value = raw.trim();
+    if (!/^\d+(?:\.\d+)?$/.test(value) || (!decimals && value.includes('.'))) throw new Error(decimals ? 'Use a plain non-negative decimal, such as 0.5.' : 'Use a non-negative whole number.');
+    const [whole, fraction = ''] = value.split('.');
+    if (fraction.length > decimals) throw new Error('Too many decimal places for this token.');
+    const n = BigInt(whole) * pow10(decimals) + BigInt(fraction.padEnd(decimals, '0') || '0');
+    if (!uint(n)) throw new Error('Value exceeds the uint256 maximum.');
+    return n;
+  }
+  function format(raw, decimals = 0) {
+    if (decimals === 0) return String(raw);
+    const n = String(raw).padStart(decimals + 1, '0');
+    const fractional = n.slice(-decimals).replace(/0+$/, '');
+    return n.slice(0, -decimals) + (fractional ? '.' + fractional : '');
+  }
+  function reserve(model, assets, shares, offset) {
+    if (!uint(assets) || !uint(shares)) throw new Error('Reserves must be uint256.');
+    if (model === 'ratio') {
+      if (!assets || !shares) throw new Error('Reserve ratio needs nonzero assets and shares. For a virtual starting ratio, select the OpenZeppelin model.');
+      return { assets, shares };
+    }
+    if (model !== 'oz' || !Number.isInteger(offset) || offset < 0 || offset > 18) throw new Error('Enter an OpenZeppelin decimal offset from 0 to 18.');
+    const A = assets + 1n, S = shares + pow10(offset);
+    if (!uint(A) || !uint(S)) throw new Error('Adding virtual reserves exceeds uint256.');
+    return { assets: A, shares: S };
+  }
+  function quote(operation, amount, r) {
+    if (!Object.hasOwn(OPS, operation) || !uint(amount) || !r?.assets || !r?.shares) throw new Error('Invalid ratio or quantity.');
+    const op = OPS[operation];
+    const multiplier = op.in === 'asset' ? r.shares : r.assets;
+    const denominator = op.in === 'asset' ? r.assets : r.shares;
+    const numerator = amount * multiplier;
+    const floor = numerator / denominator;
+    const remainder = numerator % denominator;
+    const ceil = floor + (remainder ? 1n : 0n);
+    const result = op.up ? ceil : floor;
+    return { result, floor, ceil, remainder, denominator, numerator, multiplier, fits: uint(result) };
+  }
+  function scale(value, span, resolution = 10000n) {
+    if (!span) return 0;
+    return Number((value * resolution) / span) / Number(resolution);
+  }
+  function sampleAmounts(center) {
+    const left = center > 4n ? center - 4n : 0n;
+    const start = left > MAX - 8n ? MAX - 8n : left;
+    return Array.from({ length: 9 }, (_, i) => start + BigInt(i));
+  }
+  function serialQuote(q) {
+    const { result, remainder, denominator, numerator, fits } = q;
+    return { result: String(result), remainder: String(remainder), denominator: String(denominator), numerator: String(numerator), fits };
+  }
+  function fixture(s, expected) {
+    return { schema: 'vault-vernier/1', assumptions: 'fee-free constant snapshot; no vault call or execution checks', snapshot: {
+      model: s.model, assetDecimals: s.asset, shareDecimals: s.share, offset: s.model === 'oz' ? s.offset : 0, totalAssetsRaw: String(s.assets), totalSupplyRaw: String(s.shares)
+    }, operation: s.operation, amountRaw: String(s.amount), expected: serialQuote(expected) };
+  }
+  function readFixture(f) {
+    if (f?.schema !== 'vault-vernier/1' || typeof f.snapshot !== 'object' || f.snapshot === null || !Object.hasOwn(OPS, f.operation)) throw new Error('This is not a Vault Vernier v1 fixture.');
+    const s = f.snapshot;
+    if (s.model !== 'ratio' && s.model !== 'oz') throw new Error('Unsupported fixture model.');
+    const digits = d => Number.isInteger(d) && d >= 0 && d <= MAX_DECIMALS;
+    if (!digits(s.assetDecimals) || !digits(s.shareDecimals)) throw new Error('Fixture decimal counts must be integers from 0 to 36.');
+    if (s.model === 'oz' && s.shareDecimals !== s.assetDecimals + s.offset) throw new Error('Fixture share decimals must equal asset decimals plus the offset.');
+    const A = parse(s.totalAssetsRaw), S = parse(s.totalSupplyRaw), amount = parse(f.amountRaw);
+    const expected = serialQuote(quote(f.operation, amount, reserve(s.model, A, S, s.offset)));
+    if (Object.keys(expected).some(k => f.expected?.[k] !== expected[k])) throw new Error('Fixture expected result disagrees with the exact calculation. Nothing was imported.');
+    const op = OPS[f.operation];
+    return { model: s.model, asset: s.assetDecimals, share: s.shareDecimals, offset: s.model === 'oz' ? s.offset : 0, mode: 'raw', assets: String(A), shares: String(S), inputs: { asset: '0', share: '0', [op.in]: String(amount) }, operation: f.operation };
+  }
+  return { MAX, MAX_DECIMALS, OPS, PRESETS, parse, format, reserve, quote, scale, sampleAmounts, fixture, readFixture };
+})();
+if (typeof module !== 'undefined') module.exports = Vernier;
+
+(() => {
+  'use strict';
+  const V = Vernier, O = V.OPS;
+  const $ = id => document.getElementById(id);
+  const keys = ['assets', 'shares', 'amount', 'asset-digits', 'share-digits', 'offset', 'model'];
+  let state, result, requestID = 0, currentPreset;
+  const fieldTypes = { assets: 'asset', shares: 'share' };
+  const abbrev = n => String(n).length <= 7 ? String(n) : String(n).slice(0,3)+'…'+String(n).slice(-2);
+  const isLive = n => typeof n === 'bigint';
+  const showField = (n, unit) => V.format(n, state.mode === 'raw' ? 0 : state[unit]);
+  const announce = (id, value) => { if ($(id).textContent !== value) $(id).textContent = value; };
+
+  function decimal(id, limit) {
+    const t = $(id).value.trim();
+    if (!/^\d{1,2}$/.test(t) || Number(t) > limit) throw new Error('Enter a whole number from 0 to '+limit+'.');
+    return Number(t);
+  }
+  function label(operation) {
+    return ({ deposit: 'Assets to deposit', mint: 'Shares to mint', withdraw: 'Assets to withdraw', redeem: 'Shares to redeem' })[operation];
+  }
+  function markPreset(preset) {
+    currentPreset = preset;
+    $('presets').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed',String(b.dataset.preset===preset)));
+  }
+  function setup(s, preset) {
+    state = { ...s, inputs:{ ...s.inputs } };
+    $('model').value = state.model;
+    $('asset-digits').value = state.asset;
+    $('share-digits').value = state.share;
+    $('offset').value = state.offset;
+    $(state.mode).checked = true;
+    document.querySelector('input[name=operation][value="'+state.operation+'"]').checked = true;
+    $('assets').value = showField(BigInt(state.assets), 'asset');
+    $('shares').value = showField(BigInt(state.shares), 'share');
+    const op = O[state.operation];
+    $('amount').value = showField(BigInt(state.inputs[op.in]),op.in);
+    $('file-status').textContent = '';
+    markPreset(preset);
+    calculate();
+  }
+  function renderMethods() {
+    for (const [id, op] of Object.entries(O)) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'method-card'; b.dataset.method = id;
+      const strong = document.createElement('strong');
+      strong.textContent = op.name;
+      const span = document.createElement('span');
+      span.textContent = op.direction + ' · ' + (op.up ? 'up' : 'down');
+      b.append(strong,span);
+      $('method-grid').append(b);
+      b.addEventListener('click', () => {
+        selectOperation(id);
+        document.querySelector('input[name=operation][value="'+id+'"]').focus();
+      });
+    }
+  }
+  function setLabels() {
+    const op = O[state.operation], oz = state.model === 'oz';
+    announce('amount-label', label(state.operation)+(state.mode==='raw'?' · raw units':''));
+    announce('result-label','Modeled '+op.intent.toLowerCase());
+    announce('direction', op.up ? '↗ Round up' : '↘ Round down');
+    announce('x-axis','INPUT · RAW '+op.in.toUpperCase()+' UNITS');
+    $('offset-box').hidden = !oz;
+    $('share-digits').readOnly = oz;
+    announce('model-hint',oz ? 'Virtual reserves: +1 raw asset, +10ⁿ raw shares. Share decimals = asset decimals + offset.' : 'Uses positive asset and share reserves as supplied.');
+    $('method-grid').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed',String(b.dataset.method===state.operation)));
+  }
+  function fail(message, culprit) {
+    if (culprit) $(culprit).setAttribute('aria-invalid','true');
+    result = undefined;
+    $('problem').hidden = false;
+    announce('problem',message);
+    announce('result','—');
+    $('result').classList.remove('long-value');
+    announce('result-raw','');
+    $('scope').hidden = $('sliver').hidden = true;
+    $('minus').disabled = $('plus').disabled = $('download').disabled = true;
+  }
+  function calculate(requestFocus) {
+    const op = O[state.operation];
+    const focusBefore = requestFocus ? document.activeElement?.dataset?.raw : null;
+    keys.forEach(k => $(k).removeAttribute('aria-invalid'));
+    state.model = $('model').value;
+    setLabels();
+    let on = 'asset-digits';
+    try {
+      state.asset = decimal(on,V.MAX_DECIMALS);
+      if (state.model === 'oz') {
+        on = 'offset'; state.offset = decimal(on,18);
+        state.share = state.asset + state.offset;
+        if (state.share > V.MAX_DECIMALS) throw new Error('Asset decimals plus offset must not exceed 36.');
+        $('share-digits').value = state.share;
+      } else {
+        on = 'share-digits'; state.share = decimal(on,V.MAX_DECIMALS);
+      }
+      let reserves = {};
+      for (const [field, unit] of Object.entries(fieldTypes)) {
+        on = field;
+        reserves[field] = V.parse($(field).value, state.mode==='raw'?0:state[unit]);
+      }
+      on = 'amount';
+      const amount = V.parse($(on).value, state.mode==='raw'?0:state[op.in]);
+      Object.assign(state,{ assets: String(reserves.assets), shares: String(reserves.shares) });
+      state.inputs[op.in] = String(amount);
+      on = '';
+      const r = V.reserve(state.model,reserves.assets,reserves.shares,state.offset);
+      const q = V.quote(state.operation,amount,r);
+      result = { ...reserves, amount, r, q };
+      $('problem').hidden = q.fits;
+      announce('problem',q.fits ? '' : 'The modeled result exceeds uint256. It cannot be returned by an ERC-4626 method.');
+      $('minus').disabled = amount === 0n;
+      $('plus').disabled = amount === V.MAX;
+      $('download').disabled = false;
+      const shown = q.fits ? V.format(q.result,state[op.out]) : 'Out of range';
+      $('result').classList.toggle('long-value',shown.length > 12);
+      announce('result',q.fits ? shown+' '+op.out+(shown==='1'?'':'s') : shown);
+      announce('result-raw',String(q.result)+' raw '+(q.result===1n?op.out:op.out+'s'));
+      $('scope').hidden = $('sliver').hidden = false;
+      drawPlot();
+      if (focusBefore !== null) Array.from($('ticks').children).find(el => el.dataset.raw === focusBefore)?.focus({preventScroll:true});
+      const part = V.scale(q.remainder,q.denominator)*100;
+      let fractionLine;
+      if (!q.remainder) fractionLine='Integer result · no remainder';
+      else if (!q.result && amount) fractionLine='Positive input rounds to zero';
+      else fractionLine=(op.up ? 'Rounded to the next raw unit' : 'Fractional raw unit discarded');
+      announce('slice-text',fractionLine);
+      announce('fraction',q.remainder ? 'Fraction: '+q.remainder+' / '+q.denominator+' raw unit' : 'Exact integer before rounding');
+      announce('lo',String(q.floor)+' raw');
+      announce('hi',String(q.floor+1n)+' raw');
+      $('pin').style.left = part+'%';
+    } catch(err) {
+      const name = ({assets:'Total assets',shares:'Total shares',amount:label(state.operation),'asset-digits':'Asset decimals','share-digits':'Share decimals',offset:'OZ decimal offset'})[on];
+      fail((name ? name+': ' : '') + err.message,on);
+    }
+  }
+
+  function drawPlot() {
+    const { amount, r } = result, op = O[state.operation], samples = V.sampleAmounts(amount);
+    const left=40, step=80, top=10, base=135;
+    const qs=samples.map(n=>V.quote(state.operation,n,r));
+    const min=qs[0].floor, max=qs.at(-1).ceil, span=max-min;
+    const yf=n=>base-(base-top)*V.scale(n-min,span);
+    const ye=q=>base-(base-top)*V.scale(q.numerator-min*q.denominator,span*q.denominator);
+    const x=i=>left+i*step;
+    const exact=qs.map((q,i)=>(i?'L':'M')+x(i)+' '+ye(q)).join(' ');
+    const stair=qs.map((q,i)=>(i?(op.up?'V'+yf(q.result)+' H'+x(i):'H'+x(i)+' V'+yf(q.result)):'M'+x(i)+' '+yf(q.result))).join(' ');
+    const area=stair+' V'+base+' H'+left+' Z';
+    const selected=samples.findIndex(n=>n===amount);
+    const grid=Array.from({length:5},(_,i)=>'M'+left+' '+(top+(base-top)*i/4)+'H'+x(8)).concat(samples.map((_,i)=>'M'+x(i)+' '+top+'V'+base)).join(' ');
+    $('plot').innerHTML='<path class="plot-grid" d="'+grid+'"/><path class="plot-area" d="'+area+'"/><path class="plot-cursor" d="M'+x(selected)+' '+top+' V'+base+'"/><path class="plot-exact" d="'+exact+'"/><path class="plot-step" d="'+stair+'"/><svg x="'+x(selected)+'" y="'+yf(qs[selected].result)+'" width="1" height="1" viewBox="0 0 1 1" overflow="visible"><circle cx="0" cy="0" r="4.5" fill="#d0f5a1" stroke="#14251f" stroke-width="1.4"/></svg>';
+    $('ticks').replaceChildren(...samples.map((n,i)=>{
+      const b=document.createElement('button');
+      b.type='button'; b.dataset.raw=String(n); b.textContent=abbrev(n);
+      const label='Input '+n+' raw '+op.in+(n===1n?'':'s')+', result '+qs[i].result+' raw '+op.out+(qs[i].result===1n?'':'s')+(qs[i].fits?'':' (out of range)');
+      b.title = label;
+      b.setAttribute('aria-label',label);
+      b.setAttribute('aria-pressed',String(n===amount));
+      b.addEventListener('click',()=>setAmount(n,true));
+      return b;
+    }));
+    announce('spread','Y · '+abbrev(min)+' TO '+abbrev(max)+' RAW '+op.out.toUpperCase()+'S');
+  }
+  function selectOperation(next) {
+    if (next===state.operation) return;
+    requestID++;
+    const old = O[state.operation], incoming=O[next];
+    try { state.inputs[old.in]=String(V.parse($('amount').value,state.mode==='raw'?0:state[old.in])); } catch { /* Last valid value is kept for this direction. */ }
+    state.operation=next;
+    if (old.in!==incoming.in) $('amount').value=showField(BigInt(state.inputs[incoming.in]),incoming.in);
+    document.querySelector('input[name=operation][value="'+next+'"]').checked = true;
+    markPreset(null);
+    calculate();
+  }
+  function setAmount(n,focus=false) {
+    if (!isLive(n)||n<0n||n>V.MAX) return;
+    requestID++;
+    $('amount').value=showField(n,O[state.operation].in);
+    markPreset(null);
+    calculate(focus);
+  }
+  function switchUnits(next) {
+    if (state.mode===next) return;
+    requestID++;
+    const fields = { ...fieldTypes, amount: O[state.operation].in };
+    let pending={}, on='';
+    try {
+      for (const [field,unit] of Object.entries(fields)) {
+        on = field;
+        pending[field]=V.parse($(field).value,state.mode==='raw'?0:state[unit]);
+      }
+    } catch {
+      $(state.mode).checked=true;
+      announce('file-status','Correct '+({assets:'total assets',shares:'total shares',amount:'the operation amount'})[on]+' before changing units.');
+      $(on).focus();
+      return;
+    }
+    state.mode=next;
+    $(next).checked=true;
+    for (const [field,unit] of Object.entries(fields)) $(field).value=showField(pending[field],unit);
+    $('file-status').textContent='';
+    markPreset(null);
+    calculate();
+  }
+
+  renderMethods();
+  $('presets').addEventListener('click',e=>{
+    const id=e.target.closest('button')?.dataset.preset;
+    if (Object.hasOwn(V.PRESETS,id)) { requestID++; setup(V.PRESETS[id],id); }
+  });
+  $('reset').addEventListener('click',()=>{requestID++;setup(V.PRESETS.steps,'steps');});
+  $('operations').addEventListener('change',e=>selectOperation(e.target.value));
+  ['raw','tokens'].forEach(id=>$(id).addEventListener('change',()=>switchUnits(id)));
+  keys.forEach(id=>$(id).addEventListener(id==='model'?'change':'input',()=>{
+    requestID++;
+    markPreset(null);
+    $('file-status').textContent='';
+    calculate();
+  }));
+  $('minus').addEventListener('click',()=>{ if (result) setAmount(result.amount-1n); });
+  $('plus').addEventListener('click',()=>{ if (result) setAmount(result.amount+1n); });
+  $('amount').addEventListener('keydown',e=>{
+    if (result&&(e.key==='ArrowUp'||e.key==='ArrowDown')) {
+      e.preventDefault(); setAmount(result.amount+(e.key==='ArrowUp'?1n:-1n));
+    }
+  });
+  $('download').addEventListener('click',()=>{
+    if(!result) return;
+    const payload=JSON.stringify(V.fixture({...state,...result},result.q),null,2)+'\n';
+    const a=document.createElement('a');
+    const url=URL.createObjectURL(new Blob([payload],{type:'application/json'}));
+    a.href=url; a.download='vault-vernier-'+state.operation+'.json';
+    a.click(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+    announce('file-status','Fixture prepared. Check your browser’s downloads.');
+  });
+  $('import').addEventListener('click',()=>$('open-file').click());
+  $('open-file').addEventListener('change',async e=>{
+    const file=e.target.files?.[0], thisRequest=++requestID;
+    e.target.value='';
+    if (!file) return;
+    try {
+      if (file.size > 16384) throw new Error('Fixture exceeds 16 KiB.');
+      const s=V.readFixture(JSON.parse(await file.text()));
+      if (thisRequest!==requestID) return;
+      setup(s,null); announce('file-status','Fixture loaded and expected result verified.');
+    } catch(err) {
+      if (thisRequest===requestID) announce('file-status',err instanceof SyntaxError?'Could not read this JSON fixture. Nothing was imported.':err.message);
+    }
+  });
+  setup(V.PRESETS.steps,'steps');
+})();
+</script>
+</body></html>
